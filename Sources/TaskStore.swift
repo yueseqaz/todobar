@@ -5,10 +5,7 @@
 
 import SwiftUI
 import Foundation
-import AppKit
 import Combine
-import Carbon
-import UserNotifications
 
 struct TodoItem: Identifiable, Codable, Equatable {
     let id: UUID

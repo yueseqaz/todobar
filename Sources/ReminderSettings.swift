@@ -3,12 +3,8 @@
 // [POS]: Sources 中的提醒时间与调度计算
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 
-import SwiftUI
 import Foundation
-import AppKit
 import Combine
-import Carbon
-import UserNotifications
 
 struct ReminderTime: Codable, Equatable, Identifiable {
     let id: UUID

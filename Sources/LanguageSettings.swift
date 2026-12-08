@@ -3,19 +3,8 @@
 // [POS]: Sources 中的全局语言与本地化文本入口
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 
-import SwiftUI
 import Foundation
-import AppKit
 import Combine
-import Carbon
-import UserNotifications
-
-import SwiftUI
-import Foundation
-import AppKit
-import Combine
-import Carbon
-import UserNotifications
 
 enum AppLanguage: String, CaseIterable, Identifiable {
     case chinese = "zh-Hans"

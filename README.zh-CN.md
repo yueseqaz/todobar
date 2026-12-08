@@ -4,6 +4,8 @@
 
 [English](README.md) · [v1.1.1 正式版](https://github.com/yueseqaz/todobar/releases/tag/v1.1.1) · [下载 Apple Silicon 安装包](https://github.com/yueseqaz/todobar/releases/download/v1.1.1/TodoBar-macos-arm64.zip) · [更新说明](RELEASE_NOTES.md)
 
+下文的番茄钟与原生噪点玻璃功能属于当前源码，可通过本地构建体验；上方 v1.1.1 下载包尚未包含这些功能。
+
 ## 界面预览
 
 待办面板与设置窗口，使用示例事项展示深色外观。应用会跟随 Mac 的外观设置。
@@ -42,6 +44,8 @@
 | --- | --- |
 | 简洁菜单栏 | 使用固定的单色清单图标，不显示待办数量，不占用 Dock。 |
 | 毛玻璃桌面小组件 | 收起时是紧贴屏幕侧边的小标签，展开为毛玻璃待办面板；支持左右停靠、上下拖动、按屏幕保存位置，以及仅主屏幕或所有屏幕显示。 |
+| 原生玻璃材质 | 使用 `NSVisualEffectView` 模糊窗口背后的内容，叠加轻微静态噪点，跟随系统明暗外观和减少透明度设置。 |
+| 番茄钟与秒级时钟 | 待办与番茄钟共用面板，顶部图标双向切换；显示秒级系统时间，支持专注与休息、自定义时长、暂停和继续，切换或收纳后仍继续计时。 |
 | 原地新建 | 在待办列表顶部输入内容，回车即可添加；默认中优先级、今天，可按需调整优先级和日期。未提交的草稿在收起面板或编辑其他事项后仍会保留。 |
 | 原地编辑 | 点击事项直接在条目内修改内容、优先级和日期；回车或点击别处保存并收起，空标题不会覆盖原事项。主动点到输入区外会释放焦点。 |
 | 轻量完成状态 | 已完成事项使用删除线和弱化文字；鼠标悬停或键盘聚焦时出现「完成 / 恢复」入口。 |
@@ -56,6 +60,7 @@
 | 操作 | 方式 |
 | --- | --- |
 | 打开待办 | 点击菜单栏清单图标；开启桌面小组件后，点击图标可展开或收起小组件。 |
+| 打开番茄钟 | 点击待办标题栏的时钟图标，或右键菜单栏图标 → 打开番茄钟面板；点击番茄钟标题栏的清单图标切回待办。 |
 | 新建事项 | 在列表顶部输入内容，回车添加；默认中优先级、今天到期。 |
 | 编辑事项 | 点击事项文字原地修改，回车或点击输入区外保存。 |
 | 完成或恢复 | 鼠标悬停在条目上，或通过键盘聚焦操作入口，再点击「完成 / 恢复」。 |
@@ -71,6 +76,17 @@
 
 <p><img src="docs/screenshots/quick-capture-success-zh.png" width="280" alt="添加成功后的轻量提示，显示已添加和事项名称"></p>
 
+### 番茄钟
+
+待办和番茄钟使用同一面板，常驻桌面、收纳、拖动和显示屏幕选项共用。收纳按钮左侧的时钟 / 清单图标用于切换页面，菜单栏右键菜单也可直接打开指定页面。
+
+- 系统时间以 `HH:mm:ss` 显示，与番茄钟倒计时独立。
+- 默认专注 **25 分钟**、短休息 **5 分钟**、长休息 **15 分钟**；点击时长旁的铅笔分别自定义。
+- 时长范围为 **00:01–99:60**；分钟为 0–99，秒为 0–60。`99:60` 对应 100 分钟。
+- 开始后可暂停、继续或重置。运行、暂停或本轮完成时修改时长，设置在下一轮生效；重置可立即采用新时长。
+- 切回待办、收纳面板或电脑睡眠不会重置倒计时；再次打开或唤醒后按截止时刻校准。退出应用后重新打开也会恢复保存的计时状态。
+- 完成时播放系统提示音，并等待手动开始下一阶段；每完成四轮专注，下一阶段推荐长休息。
+
 ### 提醒设置
 
 - 默认每天提醒两次：**15:00、21:00**，使用 Mac 的本地时间。
@@ -85,7 +101,7 @@
 
 ### 本地数据
 
-任务文件保存在 `~/Library/Application Support/TodoBar/tasks.json`；提醒时间、语言和小组件选项保存在本机的 macOS 偏好设置中。当前版本不提供云同步。
+任务文件保存在 `~/Library/Application Support/TodoBar/tasks.json`；提醒时间、语言、小组件选项、面板页面和番茄钟状态保存在本机的 macOS 偏好设置中。当前版本不提供云同步。
 
 ## 本地构建
 
@@ -97,7 +113,7 @@ open dist/TodoBar.app
 
 完整应用包（含应用图标）位于 `dist/TodoBar.app`。`.build/TodoBar` 只是裸可执行文件，运行和分发请使用 `.app` 应用包。
 
-> 提示：若编译报错 `plugin for module 'SwiftUIMacros' not found`，说明当前 Command Line Tools 缺少 SwiftUI 宏插件（部分版本的已知问题）。安装完整 Xcode，或将 [swift.org 独立工具链](https://www.swift.org/install/macos/) 解压到 `~/Library/Developer/Toolchains/` 即可解决；`build.sh` 会自动优先使用后者。
+构建与测试通过同一个 SwiftUI 编译探针选择工具链和 SDK。脚本优先使用已安装的 swift.org 工具链；默认 SDK 缺少 SwiftUI 宏插件时，会检测其他已安装的 SDK。也可用 `SDKROOT` 明确指定 SDK。若没有可用组合，需要安装完整 Xcode 或兼容的 [swift.org 工具链](https://www.swift.org/install/macos/)。
 
 ## 运行测试
 
@@ -105,7 +121,7 @@ open dist/TodoBar.app
 zsh Tests/run-widget-tests.sh
 ```
 
-测试覆盖原地新建与编辑、焦点和外部点击、侧边标签拖动与位置、提醒持久化与调度，以及分段时间输入。测试按当前机器架构运行，发布应用仍构建为 arm64。
+测试覆盖原地新建与编辑、焦点和外部点击、侧边标签拖动与位置、提醒持久化与调度、分段时间输入，以及番茄钟暂停恢复、阶段轮换、自定义时长、快照校验和页面切换。入口同时校验源码职责头、模块成员与文件规模。测试按当前机器架构运行，发布应用仍构建为 arm64。
 
 ## 自动发布
 
@@ -121,13 +137,18 @@ zsh Tests/run-widget-tests.sh
 ## 项目结构
 
 ```text
-Sources/TodoBarApp.swift       SwiftUI 应用源码
+Sources/TodoBarApp.swift       应用入口与共享对象装配
+Sources/PanelContentView.swift 待办 / 番茄钟共用宿主与标题栏操作
+Sources/PomodoroSession.swift  截止时刻计时与持久化
+Sources/PomodoroPanelView.swift 秒级系统时钟与番茄钟页面
+Sources/CLAUDE.md              源码模块成员与职责导航
 Resources/Info.plist           应用元数据与语言声明
 Resources/TodoBar.icns         午夜蓝像素风应用图标
 docs/screenshots/             使用示例事项的应用截图
 Tests/                        回归测试
 RELEASE_NOTES.md               当前版本更新说明
 build.sh                       本地 macOS 构建脚本
+swift-environment.sh           构建与测试共用的 SwiftUI 编译探针
 .github/workflows/release.yml  CI 构建与标签发布工作流
 ```
 

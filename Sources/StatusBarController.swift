@@ -1,4 +1,4 @@
-// [INPUT]: 依赖 TaskStore、桌面控制器与 AppKit 提供窗口和菜单
+// [INPUT]: 依赖 TaskStore、共享面板会话与 AppKit
 // [OUTPUT]: 提供 StatusBarController
 // [POS]: Sources 中的菜单栏交互与临时面板窗口
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -7,8 +7,6 @@ import SwiftUI
 import Foundation
 import AppKit
 import Combine
-import Carbon
-import UserNotifications
 
 // MARK: - 菜单栏状态图标（左键弹出面板，右键设置与退出）
 
@@ -85,7 +83,8 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     }
 
     /// 右键「打开待办面板」：始终展开显示，避免出现两个待办面板
-    private func revealPanelAction() {
+    private func revealPanelAction(page: PanelPage) {
+        widgetController.session.show(page)
         if widgetController.isEnabled {
             widgetController.expandFromStatusBar()
         } else {
@@ -123,7 +122,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
 
     private func makePanel() -> WidgetPanel {
         let panel = WidgetPanel(
-            contentRect: NSRect(origin: .zero, size: NSSize(width: 360, height: 460)),
+            contentRect: NSRect(origin: .zero, size: PanelMetrics.size),
             styleMask: [.borderless, .nonactivatingPanel, .utilityWindow],
             backing: .buffered,
             defer: false
@@ -166,7 +165,8 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     }
 
     /// 把面板放到状态图标正下方，越界时往屏幕内收
-    private func positionPanel(_ panel: NSPanel) {        guard let button = statusItem?.button, let itemWindow = button.window else {
+    private func positionPanel(_ panel: NSPanel) {
+        guard let button = statusItem?.button, let itemWindow = button.window else {
             panel.center()
             return
         }
@@ -245,6 +245,14 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         openItem.target = self
         contextMenu.addItem(openItem)
 
+        let pomodoroItem = NSMenuItem(
+            title: t("打开番茄钟面板", "Open Pomodoro panel"),
+            action: #selector(openPomodoroFromMenu),
+            keyEquivalent: ""
+        )
+        pomodoroItem.target = self
+        contextMenu.addItem(pomodoroItem)
+
         contextMenu.addItem(.separator())
 
         let settingsItem = NSMenuItem(
@@ -277,7 +285,11 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     }
 
     @objc private func openPanelFromMenu() {
-        revealPanelAction()
+        revealPanelAction(page: .tasks)
+    }
+
+    @objc private func openPomodoroFromMenu() {
+        revealPanelAction(page: .pomodoro)
     }
 
     @objc private func showAbout() {
@@ -313,7 +325,7 @@ private struct MenuPanelHostView: View {
     let widgetController: DesktopWidgetController
 
     var body: some View {
-        TodoPanelView(widget: widgetController)
+        PanelContentView(session: widgetController.session, widget: widgetController)
             .environmentObject(store)
     }
 }

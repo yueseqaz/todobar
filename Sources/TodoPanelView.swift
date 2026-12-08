@@ -1,19 +1,16 @@
-// [INPUT]: 依赖 TaskStore、桌面控制器与原地输入组件提供清单
+// [INPUT]: 依赖 TaskStore、PanelSession 与原地输入组件
 // [OUTPUT]: 提供 TodoPanelView
 // [POS]: Sources 中的待办面板的分组清单与标题栏
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 
 import SwiftUI
 import Foundation
-import AppKit
-import Combine
-import Carbon
-import UserNotifications
 
 struct TodoPanelView: View {
     @EnvironmentObject private var taskStore: TaskStore
     @ObservedObject private var languageSettings = LanguageSettings.shared
     @ObservedObject var widget: DesktopWidgetController
+    @ObservedObject var session: PanelSession
     var panelID: UInt32? = nil
     var showsWidgetControls = false
     @State private var editingItemID: UUID?
@@ -57,10 +54,6 @@ struct TodoPanelView: View {
 
     var body: some View {
         taskListPanel
-            .frame(width: 360, height: 460)
-            .glassSurface(cornerRadius: 22)
-            .environment(\.locale, languageSettings.language.locale)
-            .preferredColorScheme(nil)
     }
 
     private var taskListPanel: some View {
@@ -122,37 +115,7 @@ struct TodoPanelView: View {
 
             Spacer(minLength: 12)
 
-            if showsWidgetControls {
-                Button {
-                    if let panelID {
-                        widget.setExpanded(false, for: panelID)
-                    } else {
-                        widget.setExpanded(false)
-                    }
-                } label: {
-                    Image(systemName: "chevron.down.circle")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 22, height: 22)
-                        .background(Color.primary.opacity(0.05), in: Circle())
-                }
-                .buttonStyle(.plain)
-                .help(t("收纳为侧边标签", "Collapse to edge tab"))
-                .accessibilityLabel(t("收纳为侧边标签", "Collapse to edge tab"))
-            }
-
-            Button {
-                widget.toggleEnabled()
-            } label: {
-                Image(systemName: widget.isEnabled ? "pin.fill" : "pin")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(widget.isEnabled ? Color.blue : Color.secondary)
-                    .frame(width: 22, height: 22)
-                    .background(widget.isEnabled ? Color.blue.opacity(0.14) : Color.primary.opacity(0.05), in: Circle())
-            }
-            .buttonStyle(.plain)
-            .help(t("桌面常驻小组件", "Pin to desktop"))
-            .accessibilityLabel(t("桌面常驻小组件", "Pin to desktop"))
+            PanelControls(widget: widget, session: session, panelID: panelID, showsWidgetControls: showsWidgetControls, destination: .pomodoro)
 
             TodayProgressBadge(done: taskStore.completedTodayCount, total: taskStore.todayScopeTotal)
                 .help(t("今天的完成进度", "Today's completion progress"))

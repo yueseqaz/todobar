@@ -15,6 +15,8 @@ MAX_SOURCE_LINES = 800
 
 def check() -> list[str]:
     failures = []
+    if not (ROOT / "CLAUDE.md").is_file():
+        failures.append("CLAUDE.md: missing global module map")
     for directory in ("Sources", "Tests", "Resources"):
         folder = ROOT / directory
         document = folder / "CLAUDE.md"

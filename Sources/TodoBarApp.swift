@@ -1,14 +1,11 @@
-// [INPUT]: 依赖 AppKit、任务存储、面板控制器与应用服务
+// [INPUT]: 依赖 AppKit、任务存储、共享面板会话与应用服务
 // [OUTPUT]: 提供 TodoBarMain 与 TodoBarModel
 // [POS]: Sources 中的应用入口与对象装配根
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 
-import SwiftUI
-import Foundation
 import AppKit
 import Combine
-import Carbon
-import UserNotifications
+import Foundation
 
 @main
 final class TodoBarMain: NSObject, NSApplicationDelegate {
@@ -33,6 +30,7 @@ final class TodoBarMain: NSObject, NSApplicationDelegate {
 @MainActor
 final class TodoBarModel: ObservableObject {
     let taskStore: TaskStore
+    let panelSession: PanelSession
     let widgetController: DesktopWidgetController
     let statusBarController: StatusBarController
     private let services: TodoBarServices
@@ -40,8 +38,10 @@ final class TodoBarModel: ObservableObject {
     init() {
         let store = TaskStore()
         let reminders = ReminderSettings()
+        let session = PanelSession()
         self.taskStore = store
-        self.widgetController = DesktopWidgetController(taskStore: store)
+        self.panelSession = session
+        self.widgetController = DesktopWidgetController(taskStore: store, session: session)
         self.statusBarController = StatusBarController(taskStore: store, widgetController: widgetController, reminders: reminders)
         self.services = TodoBarServices(reminders: reminders)
         self.services.configure(with: store)

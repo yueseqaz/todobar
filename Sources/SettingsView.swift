@@ -6,9 +6,6 @@
 import SwiftUI
 import Foundation
 import AppKit
-import Combine
-import Carbon
-import UserNotifications
 
 @MainActor
 final class SettingsWindowController {

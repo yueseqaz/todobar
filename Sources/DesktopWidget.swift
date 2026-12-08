@@ -1,4 +1,4 @@
-// [INPUT]: 依赖 TaskStore、面板视图与 NSScreen 提供内容和屏幕坐标
+// [INPUT]: 依赖 TaskStore、PanelSession 与 NSScreen
 // [OUTPUT]: 提供 DesktopWidgetController、WidgetPanel 与侧边标签
 // [POS]: Sources 中的桌面面板布局、常驻和拖动边界
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -7,8 +7,6 @@ import SwiftUI
 import Foundation
 import AppKit
 import Combine
-import Carbon
-import UserNotifications
 
 // MARK: - 桌面常驻小组件
 
@@ -28,7 +26,7 @@ final class WidgetPanel: NSPanel {
 
 @MainActor
 final class DesktopWidgetController: NSObject, ObservableObject {
-    static let expandedSize = NSSize(width: 360, height: 460)
+    static let expandedSize = PanelMetrics.size
     static let collapsedSize = NSSize(width: 30, height: 64)
 
     private static let enabledKey = "TodoBar.widget.enabled"
@@ -64,9 +62,11 @@ final class DesktopWidgetController: NSObject, ObservableObject {
     private var isDragging = false
     private var mirrorTimer: Timer?
     private let taskStore: TaskStore
+    let session: PanelSession
 
-    init(taskStore: TaskStore) {
+    init(taskStore: TaskStore, session: PanelSession) {
         self.taskStore = taskStore
+        self.session = session
         let defaults = UserDefaults.standard
         _isEnabled = Published(initialValue: defaults.bool(forKey: Self.enabledKey))
         _isExpanded = Published(initialValue: defaults.object(forKey: Self.expandedKey) as? Bool ?? true)
@@ -483,7 +483,7 @@ struct DesktopWidgetRootView: View {
     var body: some View {
         Group {
             if controller.isExpanded(for: panelID) {
-                TodoPanelView(widget: controller, panelID: panelID, showsWidgetControls: true)
+                PanelContentView(session: controller.session, widget: controller, panelID: panelID, showsWidgetControls: true)
                     .transition(.scale(scale: 0.92).combined(with: .opacity))
             } else {
                 WidgetCollapsedBadge(controller: controller, panelID: panelID)
@@ -502,6 +502,11 @@ struct DesktopWidgetRootView: View {
 
         Divider()
 
+        Button(t("打开待办面板", "Open task panel")) { show(.tasks) }
+        Button(t("打开番茄钟面板", "Open Pomodoro panel")) { show(.pomodoro) }
+
+        Divider()
+
         Button(t("贴靠到屏幕左侧", "Snap to left edge")) { controller.snap(to: .left) }
         Button(t("贴靠到屏幕右侧", "Snap to right edge")) { controller.snap(to: .right) }
 
@@ -517,6 +522,11 @@ struct DesktopWidgetRootView: View {
     private func t(_ chinese: String, _ english: String) -> String {
         languageSettings.text(chinese, english)
     }
+
+    private func show(_ page: PanelPage) {
+        controller.session.show(page)
+        controller.setExpanded(true, for: panelID)
+    }
 }
 
 /// 收纳后的贴边标签：点击展开，按住拖动换位置
@@ -526,6 +536,15 @@ struct WidgetCollapsedBadge: View {
     @EnvironmentObject private var taskStore: TaskStore
     @ObservedObject private var languageSettings = LanguageSettings.shared
     @State private var isHovering = false
+    @ObservedObject private var session: PanelSession
+    @ObservedObject private var pomodoro: PomodoroSession
+
+    init(controller: DesktopWidgetController, panelID: UInt32) {
+        self.controller = controller
+        self.panelID = panelID
+        _session = ObservedObject(wrappedValue: controller.session)
+        _pomodoro = ObservedObject(wrappedValue: controller.session.pomodoro)
+    }
 
     var body: some View {
         let shape = WidgetEdgeTabShape(side: controller.currentSide)
@@ -533,7 +552,19 @@ struct WidgetCollapsedBadge: View {
             GlassEffectView()
             Color.primary.opacity(isHovering ? 0.08 : 0.025)
 
-            if taskStore.remainingCount == 0 {
+            if session.page == .pomodoro {
+                VStack(spacing: 5) {
+                    Image(systemName: pomodoro.state == .running ? "timer" : "clock")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(pomodoro.state == .running ? Color.blue : Color.secondary)
+                    Text(pomodoro.remainingSeconds >= 60 ? "\(Int(ceil(Double(pomodoro.remainingSeconds) / 60)))m" : "\(pomodoro.remainingSeconds)s")
+                        .font(.system(size: 10, weight: .bold, design: .rounded))
+                        .foregroundStyle(.primary.opacity(0.75))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+            } else if taskStore.remainingCount == 0 {
                 Image(systemName: "checkmark")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.secondary)
@@ -562,7 +593,9 @@ struct WidgetCollapsedBadge: View {
         .onHover { isHovering = $0 }
         .help(t("点击展开 TodoBar，上下拖动调整位置", "Click to expand TodoBar; drag vertically to reposition"))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(t("TodoBar 侧边标签，\(taskStore.remainingCount) 项待办", "TodoBar edge tab, \(taskStore.remainingCount) tasks remaining"))
+        .accessibilityLabel(session.page == .pomodoro
+            ? t("番茄钟侧边标签，剩余 \(pomodoro.remainingSeconds) 秒", "Pomodoro edge tab, \(pomodoro.remainingSeconds) seconds remaining")
+            : t("TodoBar 侧边标签，\(taskStore.remainingCount) 项待办", "TodoBar edge tab, \(taskStore.remainingCount) tasks remaining"))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { controller.setExpanded(true, for: panelID) }
     }

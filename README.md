@@ -4,6 +4,8 @@ A lightweight native macOS menu bar to-do app. Capture and edit tasks in place, 
 
 [中文](README.zh-CN.md) · [v1.1.1 release](https://github.com/yueseqaz/todobar/releases/tag/v1.1.1) · [Download for Apple Silicon](https://github.com/yueseqaz/todobar/releases/download/v1.1.1/TodoBar-macos-arm64.zip) · [Release notes](RELEASE_NOTES.md)
 
+Pomodoro and the native glass grain described below are available in the current source through a local build. The v1.1.1 download linked above does not include them yet.
+
 ## Screenshots
 
 The app's task panel and Settings window, shown in dark appearance with sample tasks. TodoBar follows your Mac's appearance setting.
@@ -42,6 +44,8 @@ Release packages are built and ad-hoc signed by GitHub Actions, but are **not Ap
 | --- | --- |
 | Clean menu bar | A stable, monochrome checklist icon opens your tasks, without a task count or a Dock window. |
 | Glass desktop widget | A compact edge tab expands into a frosted-glass task panel. Dock it on either side, drag it vertically, and save its position per display; choose the main display or all displays in Settings. |
+| Native vibrancy | `NSVisualEffectView` blurs the content behind the window, with subtle static grain and support for light appearance, dark appearance, and Reduce Transparency. |
+| Pomodoro and live clock | Switch between tasks and Pomodoro in the same panel. See local time including seconds, customize focus and break durations, and pause or resume without losing progress when switching or collapsing. |
 | Inline creation | Add tasks at the top of the list and press Return; medium priority and today are the defaults, with optional priority and date controls. Unsent drafts survive collapsing the panel or editing another task. |
 | Inline editing | Edit content, priority, and date directly in a task row. Return or clicking elsewhere saves valid changes and closes the editor; empty titles leave the original task intact. Outside clicks release input focus. |
 | Quiet completion controls | Completed titles use strikethrough and dimmed text. Complete / Restore actions appear on hover or keyboard focus. |
@@ -56,6 +60,7 @@ Release packages are built and ad-hoc signed by GitHub Actions, but are **not Ap
 | Action | How |
 | --- | --- |
 | Open tasks | Click the menu-bar checklist icon. With the desktop widget enabled, this expands or collapses the widget. |
+| Open Pomodoro | Click the clock in the task header, or right-click the menu-bar icon → Open Pomodoro panel. Use the checklist in the Pomodoro header to return to tasks. |
 | Add a task | Type at the top of the list and press Return. Priority defaults to Medium and the date to Today. |
 | Edit a task | Click its text, edit in place, then press Return or click outside the editor to save. |
 | Complete or restore | Hover over a row, or focus its action with the keyboard, then choose Complete / Restore. |
@@ -71,6 +76,17 @@ Press `Option + Command + T` from any app to open quick capture; press it again 
 
 <p><img src="docs/screenshots/quick-capture-success-en.png" width="280" alt="Brief Added confirmation showing the captured task title"></p>
 
+### Pomodoro
+
+Tasks and Pomodoro share one panel and the same pinning, collapse, positioning, and display options. The clock / checklist button to the left of the collapse control switches pages. The menu-bar context menu can also open either page directly.
+
+- Local system time appears as `HH:mm:ss`, independently of the countdown.
+- Defaults are **25 minutes** of focus, **5 minutes** for a short break, and **15 minutes** for a long break. Click the pencil beside the duration to customize each mode.
+- Durations range from **00:01 to 99:60**: minutes accept 0–99 and seconds accept 0–60. `99:60` represents 100 minutes.
+- Start, pause, resume, or reset a session. Duration edits during a running, paused, or completed session apply to the next session; resetting adopts the saved duration immediately.
+- Switching pages, collapsing, or sleeping the Mac does not reset the countdown. It recalculates from its deadline when shown or woken, and saved state also survives an app restart.
+- Completion plays a system sound and waits for you to start the next phase. After every four completed focus sessions, the suggested next phase is a long break.
+
 ### Reminders
 
 - Default: **twice daily, at 15:00 and 21:00**, using your Mac's local time.
@@ -85,7 +101,7 @@ Press `Option + Command + T` from any app to open quick capture; press it again 
 
 ### Local data
 
-Tasks are saved at `~/Library/Application Support/TodoBar/tasks.json`. Reminder times, language, and widget preferences are saved in local macOS preferences. This version does not provide cloud sync.
+Tasks are saved at `~/Library/Application Support/TodoBar/tasks.json`. Reminder times, language, widget preferences, the selected page, and Pomodoro state are saved in local macOS preferences. This version does not provide cloud sync.
 
 ## Build locally
 
@@ -97,7 +113,7 @@ open dist/TodoBar.app
 
 The full application bundle, including its app icon, is placed at `dist/TodoBar.app`. `.build/TodoBar` is only the executable; use the `.app` bundle to launch or distribute TodoBar.
 
-> Note: if the build fails with `plugin for module 'SwiftUIMacros' not found`, your Command Line Tools is missing the SwiftUI macro plugin (a known issue in some CLT versions). Install full Xcode, or extract a standalone [swift.org toolchain](https://www.swift.org/install/macos/) into `~/Library/Developer/Toolchains/` — `build.sh` automatically prefers it.
+Builds and tests use the same SwiftUI compilation probe to select a toolchain and SDK. The script prefers an installed swift.org toolchain and checks other installed SDKs if the default is missing its SwiftUI macro plugin. Set `SDKROOT` to request a specific SDK. If no working combination is installed, install full Xcode or a compatible [swift.org toolchain](https://www.swift.org/install/macos/).
 
 ## Tests
 
@@ -105,7 +121,7 @@ The full application bundle, including its app icon, is placed at `dist/TodoBar.
 zsh Tests/run-widget-tests.sh
 ```
 
-Tests cover inline creation and editing, focus and outside-click behavior, edge-tab dragging and placement, reminder persistence and scheduling, and segmented time entry. The tests run on the host architecture; release applications are built for arm64.
+Tests cover inline creation and editing, focus and outside-click behavior, edge-tab dragging and placement, reminder persistence and scheduling, segmented time entry, and Pomodoro pause/resume, phase progression, custom durations, snapshot validation, and page switching. The same entry point checks source contracts, module membership, and source size. Tests run on the host architecture; release applications are built for arm64.
 
 ## Release automation
 
@@ -121,13 +137,18 @@ For maintainers: use an unused tag matching `CFBundleShortVersionString` in `Res
 ## Project structure
 
 ```text
-Sources/TodoBarApp.swift       SwiftUI application source
+Sources/TodoBarApp.swift       Application entry and shared object assembly
+Sources/PanelContentView.swift Shared task / Pomodoro host and header controls
+Sources/PomodoroSession.swift Deadline-based countdown and persistence
+Sources/PomodoroPanelView.swift Live clock and Pomodoro page
+Sources/CLAUDE.md              Source module map
 Resources/Info.plist           App metadata and localization declaration
 Resources/TodoBar.icns         Midnight-blue pixel app icon
 docs/screenshots/             App screenshots with sample tasks
 Tests/                        Regression tests
 RELEASE_NOTES.md               Current release notes
 build.sh                       Local macOS build script
+swift-environment.sh           Shared SwiftUI compilation probe
 .github/workflows/release.yml  CI build and tag-release workflow
 ```
 
