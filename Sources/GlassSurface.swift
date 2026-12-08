@@ -1,18 +1,13 @@
-// [INPUT]: 依赖 SwiftUI 与 AppKit 提供原生材质
-// [OUTPUT]: 提供 GlassEffectView 与 glassSurface
-// [POS]: Sources 中的所有浮层共用的玻璃表面
+// [INPUT]: 依赖 SwiftUI、AppKit 与无障碍显示偏好
+// [OUTPUT]: 提供 GlassEffectView 与带静态噪点的 glassSurface
+// [POS]: Sources 中的原生玻璃表面，统一模糊、纹理与边界
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 
 import SwiftUI
 import Foundation
 import AppKit
-import Combine
-import Carbon
-import UserNotifications
 
-// MARK: - 玻璃材质（macOS 亚克力/毛玻璃观感）
-
-/// 桥接 NSVisualEffectView，对窗口背后的桌面内容做实时模糊采样
+/// AppKit 采样窗口背后的内容，并跟随系统外观和透明度偏好。
 struct GlassEffectView: NSViewRepresentable {
     var material: NSVisualEffectView.Material = .sidebar
     var blendingMode: NSVisualEffectView.BlendingMode = .behindWindow
@@ -20,60 +15,103 @@ struct GlassEffectView: NSViewRepresentable {
 
     func makeNSView(context: Context) -> NSVisualEffectView {
         let view = NSVisualEffectView()
-        view.material = material
-        view.blendingMode = blendingMode
-        view.state = .active
-        if cornerRadius > 0 {
-            let layer = CALayer()
-            layer.cornerRadius = cornerRadius
-            layer.masksToBounds = true
-            view.layer = layer
-        }
+        configure(view)
         return view
     }
 
     func updateNSView(_ nsView: NSVisualEffectView, context: Context) {
-        nsView.material = material
-        nsView.blendingMode = blendingMode
+        configure(nsView)
+    }
+
+    private func configure(_ view: NSVisualEffectView) {
+        view.material = material
+        view.blendingMode = blendingMode
+        view.state = .active
+        view.wantsLayer = true
+        view.layer?.cornerRadius = max(0, cornerRadius)
+        view.layer?.cornerCurve = .continuous
+        view.layer?.masksToBounds = cornerRadius > 0
     }
 }
 
-/// 统一玻璃面板外观：实时模糊底 + 顶部高光渐变 + 玻璃描边
+/// 同一张中性灰度纹理在所有面板复用，不随刷新重新采样。
+private enum GlassNoiseTexture {
+    static let image: NSImage = {
+        let pixelSize = 128
+        let pointSize = NSSize(width: 64, height: 64)
+        var seed: UInt32 = 0x544F444F
+        let samples = (0..<(pixelSize * pixelSize)).map { _ -> UInt8 in
+            seed ^= seed << 13
+            seed ^= seed >> 17
+            seed ^= seed << 5
+            return UInt8(truncatingIfNeeded: seed)
+        }
+        guard let provider = CGDataProvider(data: Data(samples) as CFData),
+              let image = CGImage(
+                width: pixelSize,
+                height: pixelSize,
+                bitsPerComponent: 8,
+                bitsPerPixel: 8,
+                bytesPerRow: pixelSize,
+                space: CGColorSpaceCreateDeviceGray(),
+                bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.none.rawValue),
+                provider: provider,
+                decode: nil,
+                shouldInterpolate: false,
+                intent: .defaultIntent
+              ) else {
+            return NSImage(size: pointSize)
+        }
+        return NSImage(cgImage: image, size: pointSize)
+    }()
+}
+
+private struct GlassNoiseView: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        Image(nsImage: GlassNoiseTexture.image)
+            .resizable(resizingMode: .tile)
+            .interpolation(.none)
+            .blendMode(.softLight)
+            .opacity(colorScheme == .dark ? 0.055 : 0.035)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+/// 原生材质、静态中性噪点与细边界组成共享面板表面。
 private struct GlassSurfaceModifier: ViewModifier {
     var cornerRadius: CGFloat
     var usesLiveBlur: Bool
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         return content
             .background {
-                ZStack(alignment: .top) {
-                    if usesLiveBlur {
+                ZStack {
+                    if reduceTransparency {
+                        Color(nsColor: .windowBackgroundColor)
+                    } else if usesLiveBlur {
                         GlassEffectView()
                     } else {
                         Rectangle().fill(.ultraThinMaterial)
                     }
-                    LinearGradient(
-                        colors: [Color.white.opacity(0.14), Color.white.opacity(0.0)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                    .frame(height: 92)
-                    .frame(maxWidth: .infinity)
+                    if !reduceTransparency {
+                        GlassNoiseView()
+                    }
                 }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
             }
             .clipShape(shape)
             .overlay {
                 shape
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [Color.white.opacity(0.42), Color.white.opacity(0.07), Color.white.opacity(0.2)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        ),
-                        lineWidth: 1
-                    )
+                    .strokeBorder(Color.primary.opacity(colorScheme == .dark ? 0.14 : 0.09), lineWidth: 1)
                     .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
     }
 }
