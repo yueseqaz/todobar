@@ -1,3 +1,8 @@
+// [INPUT]: 依赖应用类型与测试替身
+// [OUTPUT]: 提供回归测试入口、边缘位置与鼠标拖动断言
+// [POS]: Tests 中的回归测试入口、边缘位置与鼠标拖动
+// [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
+
 @main
 struct WidgetEdgeTabTests {
     @MainActor

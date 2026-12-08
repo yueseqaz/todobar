@@ -1,3 +1,8 @@
+// [INPUT]: 依赖应用类型与测试替身
+// [OUTPUT]: 提供提醒偏好、时间调度与投递去重断言
+// [POS]: Tests 中的提醒偏好、时间调度与投递去重
+// [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
+
 @MainActor
 enum ReminderSettingsTests {
     static func run() throws {

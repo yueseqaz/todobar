@@ -1,3 +1,8 @@
+// [INPUT]: 依赖应用类型与测试替身
+// [OUTPUT]: 提供原地编辑、焦点与外部点击断言
+// [POS]: Tests 中的原地编辑、焦点与外部点击
+// [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
+
 private final class InlineFocusTestPanel: NSPanel {
     var simulatedKey = false
     var simulatedVisible = false

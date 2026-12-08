@@ -1,3 +1,8 @@
+// [INPUT]: 依赖应用类型与测试替身
+// [OUTPUT]: 提供快速收集窗口与提交反馈断言
+// [POS]: Tests 中的快速收集窗口与提交反馈
+// [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
+
 private final class CaptureTestPanel: NSPanel {
     var shown = false
     override var isVisible: Bool { shown }

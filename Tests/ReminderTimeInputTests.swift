@@ -1,3 +1,8 @@
+// [INPUT]: 依赖应用类型与测试替身
+// [OUTPUT]: 提供小时分钟输入与自动选区断言
+// [POS]: Tests 中的小时分钟输入与自动选区
+// [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
+
 @MainActor
 enum ReminderTimeInputTests {
     static func run() {

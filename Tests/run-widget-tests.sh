@@ -5,8 +5,12 @@ ROOT="${0:A:h:h}"
 TEST_DIR="$(mktemp -d)"
 trap 'rm -rf "$TEST_DIR"' EXIT
 
+python3 "$ROOT/Tests/check-architecture.py"
+
 # Compile tests alongside the app types without launching the app's entry point.
-sed '/^@main$/d' "$ROOT/Sources/TodoBarApp.swift" > "$TEST_DIR/WidgetEdgeTabTests.swift"
+for source in "$ROOT"/Sources/*.swift; do
+  sed '/^@main$/d' "$source" >> "$TEST_DIR/WidgetEdgeTabTests.swift"
+done
 cat "$ROOT/Tests/InlineTaskComposerTests.swift" >> "$TEST_DIR/WidgetEdgeTabTests.swift"
 cat "$ROOT/Tests/InlineTaskEditingTests.swift" >> "$TEST_DIR/WidgetEdgeTabTests.swift"
 cat "$ROOT/Tests/ReminderSettingsTests.swift" >> "$TEST_DIR/WidgetEdgeTabTests.swift"

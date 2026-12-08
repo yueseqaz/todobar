@@ -42,7 +42,7 @@ fi
   -framework AppKit \
   -framework Carbon \
   -framework UserNotifications \
-  "$ROOT/Sources/TodoBarApp.swift" \
+  "$ROOT"/Sources/*.swift \
   -o "$BUILD_DIR/$APP_NAME"
 
 cp "$BUILD_DIR/$APP_NAME" "$MACOS_DIR/$APP_NAME"

@@ -1,3 +1,8 @@
+// [INPUT]: 依赖应用类型与测试替身
+// [OUTPUT]: 提供原地新建、默认日期与草稿持久化断言
+// [POS]: Tests 中的原地新建、默认日期与草稿持久化
+// [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
+
 private final class ComposerTestFileManager: FileManager, @unchecked Sendable {
     let root: URL
 
