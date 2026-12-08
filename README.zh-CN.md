@@ -1,10 +1,8 @@
 # TodoBar
 
-一个轻量、原生的 macOS 菜单栏待办应用。原地记录和编辑事项，将清单收纳到桌面侧边，按自己的节奏设置提醒。使用 SwiftUI 构建，采用克制的毛玻璃界面，任务保存在本机。
+一个轻量、原生的 macOS 菜单栏待办与专注应用。原地记录和编辑事项，切换自定义番茄钟，将面板收纳到桌面侧边。使用 SwiftUI 构建，采用原生毛玻璃界面，支持每日提醒，数据保存在本机。
 
-[English](README.md) · [v1.1.1 正式版](https://github.com/yueseqaz/todobar/releases/tag/v1.1.1) · [下载 Apple Silicon 安装包](https://github.com/yueseqaz/todobar/releases/download/v1.1.1/TodoBar-macos-arm64.zip) · [更新说明](RELEASE_NOTES.md)
-
-下文的番茄钟与原生噪点玻璃功能属于当前源码，可通过本地构建体验；上方 v1.1.1 下载包尚未包含这些功能。
+[English](README.md) · [v2.0.0 正式版](https://github.com/yueseqaz/todobar/releases/tag/v2.0.0) · [下载 Apple Silicon 安装包](https://github.com/yueseqaz/todobar/releases/download/v2.0.0/TodoBar-macos-arm64.zip) · [更新说明](RELEASE_NOTES.md)
 
 ## 界面预览
 
@@ -23,9 +21,9 @@
 
 ## 下载与安装
 
-**当前正式版：v1.1.1。适用于 macOS 13 及以上的 Apple Silicon（M 系列）Mac，发布包不支持 Intel Mac。**
+**当前正式版：v2.0.0。适用于 macOS 13 及以上的 Apple Silicon（M 系列）Mac，发布包不支持 Intel Mac。**
 
-1. 从[官方 Release](https://github.com/yueseqaz/todobar/releases/tag/v1.1.1) 下载 `TodoBar-macos-arm64.zip` 和 `SHA256SUMS.txt`。
+1. 从[官方 Release](https://github.com/yueseqaz/todobar/releases/tag/v2.0.0) 下载 `TodoBar-macos-arm64.zip` 和 `SHA256SUMS.txt`。
 2. 将两个文件放在同一文件夹，在终端进入该文件夹后校验：
 
    ```bash

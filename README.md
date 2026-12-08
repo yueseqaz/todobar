@@ -1,10 +1,8 @@
 # TodoBar
 
-A lightweight native macOS menu bar to-do app. Capture and edit tasks in place, keep a compact list at the edge of your desktop, and set reminders that follow your daily rhythm. Built with SwiftUI, with a restrained frosted-glass interface and local task storage.
+A lightweight native macOS menu bar app for tasks and focused work. Capture and edit tasks in place, switch to a customizable Pomodoro timer, and keep either page at the edge of your desktop. Built with SwiftUI, with native frosted glass, daily reminders, and local storage.
 
-[中文](README.zh-CN.md) · [v1.1.1 release](https://github.com/yueseqaz/todobar/releases/tag/v1.1.1) · [Download for Apple Silicon](https://github.com/yueseqaz/todobar/releases/download/v1.1.1/TodoBar-macos-arm64.zip) · [Release notes](RELEASE_NOTES.md)
-
-Pomodoro and the native glass grain described below are available in the current source through a local build. The v1.1.1 download linked above does not include them yet.
+[中文](README.zh-CN.md) · [v2.0.0 release](https://github.com/yueseqaz/todobar/releases/tag/v2.0.0) · [Download for Apple Silicon](https://github.com/yueseqaz/todobar/releases/download/v2.0.0/TodoBar-macos-arm64.zip) · [Release notes](RELEASE_NOTES.md)
 
 ## Screenshots
 
@@ -23,9 +21,9 @@ The app's task panel and Settings window, shown in dark appearance with sample t
 
 ## Download and install
 
-**Current release: v1.1.1. Requires an Apple Silicon (M-series) Mac running macOS 13 or later. The release package does not support Intel Macs.**
+**Current release: v2.0.0. Requires an Apple Silicon (M-series) Mac running macOS 13 or later. The release package does not support Intel Macs.**
 
-1. Download `TodoBar-macos-arm64.zip` and `SHA256SUMS.txt` from the [official release](https://github.com/yueseqaz/todobar/releases/tag/v1.1.1).
+1. Download `TodoBar-macos-arm64.zip` and `SHA256SUMS.txt` from the [official release](https://github.com/yueseqaz/todobar/releases/tag/v2.0.0).
 2. Place both files in the same folder and verify the archive from Terminal:
 
    ```bash
