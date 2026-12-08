@@ -130,6 +130,8 @@ zsh Tests/run-widget-tests.sh
 - `TodoBar-macos-arm64.zip`
 - `SHA256SUMS.txt`
 
+工作流使用 `macos-15`。手动运行时，可通过 `release_tag` 指定已有版本标签并构建发布；留空仅执行构建。指定标签时，工作流直接检出该标签，并在发布前验证应用版本与标签一致。
+
 维护者发布时，应选择未使用过的标签，并与 `Resources/Info.plist` 中的 `CFBundleShortVersionString` 一致；工作流会检查标签与应用版本是否匹配。不要移动已有发布标签来替换构建。
 
 ## 项目结构

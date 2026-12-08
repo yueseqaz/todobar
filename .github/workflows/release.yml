@@ -1,3 +1,8 @@
+# [INPUT]: 依赖 Swift 源码、应用资源与构建验证入口
+# [OUTPUT]: 提供 arm64 应用包、校验值与指定版本 Release
+# [POS]: GitHub Actions 的 macOS 构建与标签发布入口
+# [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
+
 name: Build and release TodoBar
 
 on:
@@ -7,6 +12,11 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Existing version tag to build and publish; leave blank for a build only"
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -14,11 +24,33 @@ permissions:
 jobs:
   build:
     name: Build macOS application
-    runs-on: macos-14
+    runs-on: macos-15
 
     steps:
+      - name: Select build source
+        id: source
+        env:
+          REQUESTED_TAG: ${{ inputs.release_tag }}
+        run: |
+          release_tag="$REQUESTED_TAG"
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            release_tag="$GITHUB_REF_NAME"
+          fi
+          if [[ -n "$release_tag" ]]; then
+            if [[ ! "$release_tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::Release tag must use vX.Y.Z"
+              exit 1
+            fi
+            echo "ref=refs/tags/$release_tag" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=$GITHUB_REF" >> "$GITHUB_OUTPUT"
+          fi
+          echo "release_tag=$release_tag" >> "$GITHUB_OUTPUT"
+
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.source.outputs.ref }}
 
       - name: Run regression tests
         run: zsh Tests/run-widget-tests.sh
@@ -29,12 +61,14 @@ jobs:
           ./build.sh
 
       - name: Verify application bundle
+        env:
+          RELEASE_TAG: ${{ steps.source.outputs.release_tag }}
         run: |
           codesign --verify --deep --strict "dist/TodoBar.app"
           test -s "dist/TodoBar.app/Contents/Resources/TodoBar.icns"
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+          if [[ -n "$RELEASE_TAG" ]]; then
             version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "dist/TodoBar.app/Contents/Info.plist")
-            test "$GITHUB_REF_NAME" = "v$version"
+            test "$RELEASE_TAG" = "v$version"
           fi
 
       - name: Package application
@@ -52,10 +86,11 @@ jobs:
           if-no-files-found: error
 
       - name: Create GitHub Release for version tags
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.source.outputs.release_tag != ''
         uses: softprops/action-gh-release@v2
         with:
-          name: TodoBar ${{ github.ref_name }}
+          tag_name: ${{ steps.source.outputs.release_tag }}
+          name: TodoBar ${{ steps.source.outputs.release_tag }}
           body_path: RELEASE_NOTES.md
           generate_release_notes: true
           files: |

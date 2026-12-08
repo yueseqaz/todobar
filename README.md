@@ -130,6 +130,8 @@ Version tags (`vX.Y.Z`) additionally create a GitHub Release using [RELEASE_NOTE
 - `TodoBar-macos-arm64.zip`
 - `SHA256SUMS.txt`
 
+The workflow runs on `macos-15`. A manual run can also build and publish an existing version tag through the `release_tag` input; leaving it blank performs a build only. A requested tag is checked out directly, and its app version must match the tag before publication.
+
 For maintainers: use an unused tag matching `CFBundleShortVersionString` in `Resources/Info.plist`. The workflow checks that the tag and app version match. Do not move existing release tags to publish a different build.
 
 ## Project structure
